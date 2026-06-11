@@ -10,8 +10,12 @@
   feature-dev skill (/feature-dev).
 
 # Review
-- For comprehensive review of a non-trivial change, use `/multi-review`
-  (parallel security / performance / domain / maintainability reviewers).
+- For comprehensive review of a non-trivial change, use `/multi-review`.
+  - Always runs: security / performance / domain / maintainability.
+  - Optionally runs (only if the diff matches file-pattern triggers):
+    dependency / migration / a11y / api-contract.
+- For adversarial scenario thinking on a security-sensitive feature,
+  use `/red-team` (complements, does not replace, security-reviewer).
 - For test-first scaffolding before implementation, delegate to the
   `test-writer` subagent.
 

@@ -15,31 +15,61 @@
 
 ### サブエージェント (`agents/`)
 
+実装系:
+
 | 名前 | 役割 | モデル |
 | --- | --- | --- |
 | `implementer` | 仕様と Acceptance criteria が確定したサブタスクの実装 | sonnet |
 | `test-writer` | 仕様から normal / abnormal / boundary の失敗テストを先に書く | sonnet |
-| `security-reviewer` | OWASP系・秘匿情報・認可・入力検証などセキュリティ観点のレビュー | sonnet |
-| `performance-reviewer` | N+1・計算量・I/O・インデックス等のパフォーマンス回帰のレビュー | sonnet |
-| `domain-reviewer` | プロジェクト固有のドメイン規則・用語・レイヤリング違反のレビュー | sonnet |
-| `maintainability-reviewer` | 命名・複雑度・重複・抽象漏れなど保守性のレビュー | sonnet |
+
+レビュー系（必須 — `/multi-review` で毎回実行）:
+
+| 名前 | 役割 | モデル |
+| --- | --- | --- |
+| `security-reviewer` | OWASP系・秘匿情報・認可・入力検証 | sonnet |
+| `performance-reviewer` | N+1・計算量・I/O・インデックス・再レンダー | sonnet |
+| `domain-reviewer` | プロジェクト固有のドメイン規則・用語・レイヤリング | sonnet |
+| `maintainability-reviewer` | 命名・複雑度・重複・抽象漏れ | sonnet |
+
+レビュー系（任意 — diff が trigger pattern にマッチした時のみ起動）:
+
+| 名前 | 起動条件 | モデル |
+| --- | --- | --- |
+| `dependency-reviewer` | `package.json` / `Cargo.toml` / `requirements*.txt` / `go.mod` / `Gemfile` / lockfile / `Dockerfile` などの変更 | sonnet |
+| `migration-reviewer` | `migrations/` / `db/migrate/` / `prisma/migrations/` / `alembic/versions/` / `schema.{rb,prisma}` / migration `*.sql` | sonnet |
+| `a11y-reviewer` | `*.tsx` / `*.jsx` / `*.vue` / `*.svelte` / `*.astro` / HTML / focus・contrast関連 CSS | sonnet |
+| `api-contract-reviewer` | OpenAPI / Swagger / `*.proto` / `*.graphql` / 公開 API route / SDK | sonnet |
 
 ### スキル (`skills/`)
 
 | 名前 | 役割 |
 | --- | --- |
 | `feature-dev` | 大きめ機能の開発ワークフロー（設計 → 分割 → 実装 → 統合） |
-| `multi-review` | 4つの reviewer を **並列起動** し、重複排除・優先度付けして 1本のレポートに統合 |
+| `multi-review` | 必須4 reviewer + 任意4 reviewer (trigger 一致時) を **並列起動** し、重複排除・優先度付けして 1本のレポートに統合 |
+| `red-team` | 攻撃者視点で具体的シナリオを列挙 → 実装に照らして verify。`security-reviewer` を補完（置き換えではない） |
 
 #### マルチパースペクティブ・レビューの設計思想
 
 - 各 reviewer は **独立コンテキスト** で動くため、メイン会話のトークンは
   各 reviewer の **短い構造化レポート** だけが消費される。
-- `multi-review` は 1メッセージ内で 4つの Agent tool を発火させ **並列実行**
+- `multi-review` は 1メッセージ内で N 個の Agent tool を発火させ **並列実行**
   する。直列にしないこと（時間も無駄、コンテキスト分離も損なわれる）。
+- コスト最適化:
+  - **必須** reviewer は毎回実行。
+  - **任意** reviewer は orchestrator が `git diff --name-only` で
+    trigger pattern を pre-filter してから起動するか決める
+    （= 不要な model call を発生させない）。
+  - 各 optional reviewer 自身も Trigger セクションで self-skip 可能
+    （二重防御）。
 - 各 reviewer は `(a) 何を見る (b) 何を見ない (c) 出力フォーマット` を
-  テンプレ化することで、synthesis 側のパースとトークン消費を抑える。
-- モデルは reviewer = `sonnet` / 呼び出し元 (synthesis) = `opus` の階層。
+  テンプレ化し、synthesis 側のパースとトークン消費を抑える。
+- モデル階層: reviewer = `sonnet` / 呼び出し元 (synthesis) = `opus`。
+
+#### 新しい reviewer を追加するとき
+
+[`docs/agent-style-guide.md`](docs/agent-style-guide.md) を参照。
+frontmatter・本文構造・出力フォーマット・severity スケール・
+mandatory/optional の追加手順を定義している。
 
 ## 使い方
 
