@@ -9,6 +9,12 @@
 - Large features (multi-file, new feature, unclear scope): follow the
   feature-dev skill (/feature-dev).
 
+# Review
+- For comprehensive review of a non-trivial change, use `/multi-review`
+  (parallel security / performance / domain / maintainability reviewers).
+- For test-first scaffolding before implementation, delegate to the
+  `test-writer` subagent.
+
 # Git
 - Ask the user at the start whether to create a new branch, and at the end
   whether to open a PR.
