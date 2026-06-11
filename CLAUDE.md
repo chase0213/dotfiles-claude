@@ -1,0 +1,17 @@
+# Workflow
+- Trivial changes (typo fix, log line, rename) — implement directly, no planning.
+- Anything else: explore relevant code first (delegate to the Explore subagent
+  to keep main context clean), present a plan, then implement.
+- Before implementing, establish a check you can run: write tests first
+  (normal, abnormal, and boundary cases), then iterate until all tests pass.
+- When reporting completion, show evidence (test command + output),
+  never just claim success.
+- Large features (multi-file, new feature, unclear scope): follow the
+  feature-dev skill (/feature-dev).
+
+# Git
+- Ask the user at the start whether to create a new branch, and at the end
+  whether to open a PR.
+- Commit after each completed (sub)task with a descriptive message.
+- Do not include Claude's name or co-author attribution in commits.
+ 
