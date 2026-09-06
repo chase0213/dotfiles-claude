@@ -27,24 +27,22 @@ All are Markdown with YAML frontmatter.
   - State scope in the first half.
   - End with what the agent does NOT cover, so other reviewers don't
     duplicate work.
-  - For optional reviewers, mention the trigger condition explicitly
+  - For focused reviewers, mention the trigger condition explicitly
     (e.g., "Use ... when dependency files change.").
 
 ### Recommended
-- `model`: `sonnet` for reviewers (cheap, focused). `opus` only for
-  orchestration / synthesis. `haiku` if the agent's check is very
-  narrow and mechanical.
+- `model`: use the current configured default unless a particular review benefits from an explicit override; no model switch is required for orchestration.
 - `tools`: restrict reviewers to read-only — `Read, Grep, Glob, Bash`.
   Bash is needed for `git diff`; reviewers must not write. If you
   need write access, it isn't a reviewer.
 
 ## Body structure (reviewers)
 
-Use exactly these sections, in this order:
+Use these sections where they clarify the reviewer's contract:
 
 1. **Role statement** (1–2 sentences). `"You are a … reviewer. Sole
    focus: …. Other reviewers cover …, stay in your lane."`
-2. **Trigger** (optional reviewers only). When the agent should run
+2. **Trigger** (where scope benefits from one). When the agent should run
    vs self-skip with PASS. List file patterns or conditions.
 3. **In scope** (bullets). What to flag.
 4. **Out of scope** (bullets). Explicit. Prevents overlap with other
@@ -57,7 +55,7 @@ Use exactly these sections, in this order:
 
 ## Output template (the standard reviewer format)
 
-All review agents must return:
+Existing review agents use this concise format; new agents may adapt it while preserving evidence, location, impact, and a focused fix:
 
 ```
 ## <Name> Review — <PASS | FAIL>
@@ -76,8 +74,7 @@ All review agents must return:
 
 ### Why this format
 
-- The synthesis step in `multi-review` parses this. If you diverge,
-  you break it.
+- A consistent format helps synthesis. The orchestrator checks evidence and can handle concise alternatives; there is no strict parser contract.
 - The fixed cap (8) keeps each report short → main context stays
   small.
 - The Notes line tells the orchestrator "this reviewer had nothing
@@ -91,10 +88,9 @@ All review agents must return:
 | `critical` | Shipping this causes user harm / data loss / breach. Block. |
 | `high` | Meaningfully wrong; will cause issues before next release. |
 | `medium` | Worth fixing in the same PR but not blocking. |
-| `low` | Nit; usually dropped if higher findings exist. |
+| `low` | Small concrete impact; report concisely after higher-priority findings. |
 
-Reviewers must not invent their own scale. Synthesis trusts these
-labels.
+Use this shared scale. Synthesis checks the evidence and may correct unsupported severity labels with an explanation.
 
 ## Designing for parallel safety
 
@@ -106,31 +102,18 @@ labels.
 - Two reviewers may legitimately flag the same line from different
   angles; that's the synthesis step's job to merge.
 
-## Mandatory vs optional
+## Selecting reviewers
 
-- **Mandatory** reviewers run on every `/multi-review`. Currently:
-  `security`, `performance`, `domain`, `maintainability`.
-- **Optional** reviewers run only when their `Trigger` block matches
-  the diff. The orchestrator pre-filters by file patterns to avoid
-  spawning them; the reviewer also self-skips with a Notes line if
-  invoked unnecessarily (defense in depth).
+There is no mandatory roster. Select perspectives by changed behavior and plausible impact; paths help discovery but do not replace semantic review.
 
-When adding a new optional reviewer:
-
-1. Add it to the **Optional** table in `skills/multi-review/SKILL.md`
-   with the trigger patterns.
-2. Make trigger patterns matchable from `git diff --name-only`.
-3. Add a `Trigger` section in the agent file that mirrors those
-   patterns and tells it to PASS+skip if none match.
+When adding a reviewer, describe its scope and exclusions, add the relevant selection guidance to `skills/multi-review/SKILL.md`, and update the README. A non-applicable trigger is a coverage note, not evidence that the area was reviewed, even if a legacy agent labels it PASS.
 
 ## Cost notes
 
 - Per-reviewer prompt should be < 60 lines. It's loaded into every
   invocation's context.
 - Output is capped at 8 findings — never allow unbounded lists.
-- Default to `sonnet` for review work.
-- `opus` is reserved for orchestration (synthesis, planning,
-  ambiguity resolution) and for the main session.
+- Use the configured model unless a different choice materially helps the task.
 
 ## Anti-patterns to avoid
 
@@ -138,8 +121,7 @@ When adding a new optional reviewer:
   diff, that's the scope.
 - Reviewers that include lengthy preamble about the project — that
   belongs in `CLAUDE.md`, not in every reviewer prompt.
-- Output formats with unbounded narrative ("Here's what I found:
-  first, ..."). The synthesis step cannot parse prose.
+- Unbounded narrative that obscures findings and evidence.
 - Reviewers that gate on style preferences. Style is the linter's
   job, not a reviewer's.
 - "Suggested improvement" sections in addition to "Findings".

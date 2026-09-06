@@ -1,51 +1,24 @@
 ---
 name: feature-dev
-description: Workflow for large features — design with a capable model, decompose into subtasks, implement with a cost-efficient model, integrate with a capable model. Use for multi-file feature additions, new features, or work with unclear scope.
+description: Design and implement large or unclear features with explicit acceptance criteria and integration checks. Skip small, well-scoped edits.
 ---
 
-# Feature Development Workflow
+# Feature development
 
-## Phase 1: Design — use a capable model
-- Run this phase in plan mode with a high-capability model. If the main
-  session is not on opus, suggest the user switch to `/model opusplan`
-  (opus in plan mode, auto-switches to sonnet for execution) or `/model opus`
-  before proceeding.
-- Delegate codebase research to the Explore subagent to preserve main context.
-- If requirements are ambiguous, interview the user with AskUserQuestion
-  (technical implementation, UI/UX, edge cases, tradeoffs).
-- Write the design to `docs/plans/<feature>.md`. Include:
-  - Target files and interfaces
-  - Out-of-scope items
-  - An end-to-end verification procedure to run at the end
+## Design
 
-## Phase 2: Decompose — split into subtasks
-- Break the design into independently implementable subtasks.
-- For every subtask, define the following and append it to the design doc:
-  - **Definition of Done**
-  - **Acceptance criteria**: a check that can be executed. Tests by default
-    (normal, abnormal, and boundary cases). Where tests can't express it,
-    use a build, lint, a verification script, or a screenshot comparison.
-  - **Dependencies** (subtasks that must be completed first)
-- Present the breakdown to the user and get approval before Phase 3.
+- Inspect affected code and project conventions. Define the intended behavior, interfaces, scope, constraints, and executable acceptance checks.
+- Resolve consequential requirements not settled by the request. Continue on authorized design decisions and routine implementation choices without an extra approval gate.
+- Keep the plan in conversation unless the project uses design artifacts or persistence helps a long task; then use its established location, such as `docs/plans/<feature>.md`.
 
-## Phase 3: Implement — use cost-efficient subagents
-- Delegate each subtask to the **implementer subagent**.
-- Make the delegation prompt self-contained: include the subtask's DoD,
-  acceptance tests, relevant files, and out-of-scope items (subagents do
-  not see the main conversation's context).
-- The implementer writes the acceptance tests first, iterates until all
-  tests pass, and reports test output as evidence.
-- Commit after each completed subtask.
-- Independent subtasks can run in parallel with isolation: worktree.
+## Implement
 
-## Phase 4: Integrate & Review — use a capable model
-- After all subtasks are done, integrate in the main session (opus
-  recommended):
-  1. Check consistency at the seams and run the full test suite
-  2. Execute the end-to-end verification procedure from the design doc
-- Have a review subagent with a fresh context check the diff against the
-  design doc: "Verify every requirement is implemented, the listed edge
-  cases have tests, and nothing outside the task's scope changed.
-  No style nitpicks."
-- Fix only findings that affect correctness or the stated requirements
-  (no defensive refactors, no tests for cases that can't happen).
+- Split work only where independent acceptance checks or dependencies make the split useful. State the expected outcome and exclusions for each part.
+- Work locally or delegate bounded independent parts when it helps. Give delegated work sufficient context, file ownership, dependencies, and acceptance checks; avoid overlapping writes.
+- Choose verification against the specification, not the implementation. Prefer regression tests for bugs and tests first when the behavior is stable; include relevant failure and boundary cases.
+- Use the current model and execution mode unless the task actually requires a change. This workflow does not require model switching, subagents, worktrees, or Git mutations.
+
+## Integrate
+
+- Verify boundaries between parts and the end-to-end acceptance criteria. Run focused checks and the project's required checks; expand coverage when the change or remaining risk warrants it.
+- Review the final diff against the intended behavior. Resolve scope-relevant findings and report verification evidence and unproven requirements.
