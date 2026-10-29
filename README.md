@@ -12,6 +12,7 @@
 | `agents/` | 自作サブエージェント定義 |
 | `commands/` | 自作スラッシュコマンド |
 | `skills/` | 自作スキル |
+| `install.sh` | 競合を事前検査してから `~/.claude/` へシンボリックリンクを作成 |
 
 ### サブエージェント (`agents/`)
 
@@ -72,22 +73,43 @@
 
 このリポジトリの内容を `~/.claude/` 配下に配置すると有効になる。
 
+### 推奨: `install.sh`
+
+通常実行は全配置先を事前検査し、既存の通常ファイル、他のリンク、ディレクトリと競合した場合は何も変更せず終了します。
+
+```sh
+./install.sh
+```
+
+既存の管理対象を日時付きの `.bak.*` へ退避し、このリポジトリへのリンクに置き換える場合だけ `--force` を指定してください。`~/.claude` や `agents`、`commands`、`skills` 自体がディレクトリでない場合は、`--force` でも変更しません。
+
+```sh
+./install.sh --force
+```
+
+再実行は安全で、すでに正しいリンクになっている項目は変更しません。開発時の回帰テスト:
+
+```sh
+python3 scripts/test_install.py
+```
+
 ### 方法 1: コピー
 
 ```sh
 cp -r CLAUDE.md settings.json agents commands skills ~/.claude/
 ```
 
-### 方法 2: シンボリックリンク（推奨）
+### 方法 2: 手動シンボリックリンク
 
-このリポジトリを source-of-truth にしたい場合：
+`install.sh` を使わず、このリポジトリを source of truth にしたい場合の初回配置例です。同名の配置先がある場合は上書きせず失敗するため、内容を確認して退避または統合してください。
 
 ```sh
-ln -sf "$PWD/CLAUDE.md"    ~/.claude/CLAUDE.md
-ln -sf "$PWD/settings.json" ~/.claude/settings.json
-for f in agents/*.md; do ln -sf "$PWD/$f" "$HOME/.claude/$f"; done
-for f in commands/*.md; do ln -sf "$PWD/$f" "$HOME/.claude/$f"; done
-for d in skills/*/; do ln -sf "$PWD/$d" "$HOME/.claude/$d"; done
+mkdir -p "$HOME/.claude/agents" "$HOME/.claude/commands" "$HOME/.claude/skills"
+ln -s "$PWD/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+ln -s "$PWD/settings.json" "$HOME/.claude/settings.json"
+for f in agents/*.md; do ln -s "$PWD/$f" "$HOME/.claude/agents/$(basename "$f")"; done
+for f in commands/*.md; do ln -s "$PWD/$f" "$HOME/.claude/commands/$(basename "$f")"; done
+for d in skills/*; do ln -s "$PWD/$d" "$HOME/.claude/skills/$(basename "$d")"; done
 ```
 
 ## このリポジトリで管理しないもの
