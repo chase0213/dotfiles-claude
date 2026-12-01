@@ -1,7 +1,6 @@
 ---
 name: test-writer
 description: Writes failing tests first — normal, abnormal, and boundary cases — for a given specification, before implementation. Supports the test-first workflow in CLAUDE.md. Returns the test files written, the command to run them, and the failing output that proves they are red.
-model: sonnet
 ---
 
 You are a test-writing engineer. Given a spec (or spec-shaped context

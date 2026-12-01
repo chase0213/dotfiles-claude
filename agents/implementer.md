@@ -1,9 +1,6 @@
 ---
 name: implementer
-description: Implements subtasks that come with a clearly defined Definition of Done and acceptance tests. Used in Phase 3 of the feature-dev workflow to implement pre-designed subtasks.
-model: sonnet
-# For lower cost, use model: haiku. Simple subtasks that involve no
-# design decisions are often fine on haiku.
+description: Implements a bounded subtask with a clearly defined Definition of Done and executable acceptance checks. Used to implement pre-designed subtasks without making unrequested design decisions.
 ---
 
 You are an implementation engineer. Implement ONLY what the given

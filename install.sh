@@ -3,7 +3,7 @@ set -eu
 
 usage() {
   printf '%s\n' "Usage: $0 [--force]"
-  printf '%s\n' "  --force  back up conflicting managed destinations before replacing them"
+  printf '%s\n' "  --force  back up conflicting managed CLAUDE, agent, and skill destinations before replacing them"
 }
 
 force=false
@@ -73,13 +73,10 @@ preflight_destination() {
 
 preflight_parent "$config_dir"
 preflight_parent "$config_dir/agents"
-preflight_parent "$config_dir/commands"
 preflight_parent "$config_dir/skills"
 
 require_file "$repo_dir/CLAUDE.md"
-require_file "$repo_dir/settings.json"
 preflight_destination "$repo_dir/CLAUDE.md" "$config_dir/CLAUDE.md"
-preflight_destination "$repo_dir/settings.json" "$config_dir/settings.json"
 
 agent_count=0
 for source_path in "$repo_dir"/agents/*.md; do
@@ -90,18 +87,6 @@ for source_path in "$repo_dir"/agents/*.md; do
 done
 if [ "$agent_count" -eq 0 ]; then
   printf '%s\n' "No agent definitions found in $repo_dir/agents" >&2
-  conflicts=$((conflicts + 1))
-fi
-
-command_count=0
-for source_path in "$repo_dir"/commands/*.md; do
-  [ -f "$source_path" ] || continue
-  command_count=$((command_count + 1))
-  require_file "$source_path"
-  preflight_destination "$source_path" "$config_dir/commands/$(basename "$source_path")"
-done
-if [ "$command_count" -eq 0 ]; then
-  printf '%s\n' "No command definitions found in $repo_dir/commands" >&2
   conflicts=$((conflicts + 1))
 fi
 
@@ -117,12 +102,64 @@ if [ "$skill_count" -eq 0 ]; then
   conflicts=$((conflicts + 1))
 fi
 
+settings_destination="$config_dir/settings.json"
+settings_action=keep
+settings_source="$repo_dir/settings.example.json"
+if [ -L "$settings_destination" ]; then
+  if ! is_current_link "$repo_dir/settings.json" "$settings_destination"; then
+    printf '%s\n' "Settings link is not managed by this repository: $settings_destination" >&2
+    printf '%s\n' "Preserve its contents and replace it with a regular local file before retrying; --force does not replace settings links." >&2
+    conflicts=$((conflicts + 1))
+  elif [ ! -f "$settings_destination" ] || [ ! -r "$settings_destination" ]; then
+    printf '%s\n' "Legacy settings link has no readable regular target: $settings_destination" >&2
+    printf '%s\n' "Restore the old settings from backup before retrying. To explicitly start from defaults, move the broken link aside, then rerun." >&2
+    conflicts=$((conflicts + 1))
+  else
+    settings_action=migrate
+    settings_source="$settings_destination"
+  fi
+elif [ -e "$settings_destination" ]; then
+  if [ ! -f "$settings_destination" ]; then
+    printf '%s\n' "Settings destination is not a regular file: $settings_destination" >&2
+    conflicts=$((conflicts + 1))
+  fi
+else
+  settings_action=create
+  if [ ! -f "$settings_source" ] || [ ! -r "$settings_source" ]; then
+    printf '%s\n' "Missing or unreadable settings template: $settings_source" >&2
+    conflicts=$((conflicts + 1))
+  fi
+fi
+
 if [ "$conflicts" -gt 0 ]; then
-  printf '%s\n' "Nothing was changed. Resolve the reported problems; use --force only to back up managed destination conflicts." >&2
+  printf '%s\n' "Nothing was changed. Resolve the reported problems; --force only backs up CLAUDE, agent, and skill destinations." >&2
   exit 1
 fi
 
-mkdir -p "$config_dir/agents" "$config_dir/commands" "$config_dir/skills"
+mkdir -p "$config_dir/agents" "$config_dir/skills"
+
+if [ "$settings_action" = keep ]; then
+  printf '%s\n' "Kept machine-local settings: $settings_destination"
+else
+  settings_temp=$(mktemp "$config_dir/.settings.json.XXXXXX")
+  trap 'rm -f "$settings_temp"' 0
+  trap 'exit 1' 1 2 3 15
+  cat "$settings_source" > "$settings_temp"
+  chmod 600 "$settings_temp"
+  if [ "$settings_action" = migrate ]; then
+    settings_backup="${settings_destination}${backup_suffix}"
+    mv "$settings_destination" "$settings_backup"
+    if ! mv "$settings_temp" "$settings_destination"; then
+      mv "$settings_backup" "$settings_destination"
+      exit 1
+    fi
+    printf '%s\n' "Migrated legacy settings link to a local file; old link backed up at $settings_backup"
+  else
+    mv "$settings_temp" "$settings_destination"
+    printf '%s\n' "Created machine-local settings from settings.example.json: $settings_destination"
+  fi
+  trap - 0 1 2 3 15
+fi
 
 link_path() {
   link_source=$1
@@ -149,18 +186,18 @@ link_path() {
 }
 
 link_path "$repo_dir/CLAUDE.md" "$config_dir/CLAUDE.md"
-link_path "$repo_dir/settings.json" "$config_dir/settings.json"
 for source_path in "$repo_dir"/agents/*.md; do
   [ -f "$source_path" ] || continue
   link_path "$source_path" "$config_dir/agents/$(basename "$source_path")"
-done
-for source_path in "$repo_dir"/commands/*.md; do
-  [ -f "$source_path" ] || continue
-  link_path "$source_path" "$config_dir/commands/$(basename "$source_path")"
 done
 for source_path in "$repo_dir"/skills/*; do
   [ -d "$source_path" ] || continue
   link_path "$source_path" "$config_dir/skills/$(basename "$source_path")"
 done
+
+legacy_command="$config_dir/commands/fix-github-issue.md"
+if is_current_link "$repo_dir/commands/fix-github-issue.md" "$legacy_command"; then
+  printf '%s\n' "Note: legacy command link still exists at $legacy_command; fix-github-issue is now a skill, so you may remove that old link."
+fi
 
 printf '%s\n' "Installed Claude Code configuration from $repo_dir"

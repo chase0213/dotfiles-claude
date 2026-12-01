@@ -13,10 +13,9 @@ reviewer so that:
 | Kind | Path |
 | --- | --- |
 | Reviewer / specialist subagent | `agents/<name>.md` |
-| Multi-step orchestration | `skills/<name>/SKILL.md` |
-| Slash command (single shot) | `commands/<name>.md` |
+| Reusable workflow / slash command | `skills/<name>/SKILL.md` |
 
-All are Markdown with YAML frontmatter.
+All are Markdown with YAML frontmatter. (Legacy `commands/*.md` files are merged into `skills/<name>/SKILL.md`; set `disable-model-invocation: true` for manual-only workflows.)
 
 ## Frontmatter
 
@@ -31,10 +30,13 @@ All are Markdown with YAML frontmatter.
     (e.g., "Use ... when dependency files change.").
 
 ### Recommended
-- `model`: use the current configured default unless a particular review benefits from an explicit override; no model switch is required for orchestration.
+- `model`: omit by default so the subagent inherits the active session model unless a particular review materially benefits from an explicit override.
 - `tools`: restrict reviewers to read-only — `Read, Grep, Glob, Bash`.
   Bash is needed for `git diff`; reviewers must not write. If you
   need write access, it isn't a reviewer.
+- `disallowedTools`: explicitly set `Write, Edit` on reviewers as defense in depth.
+- `maxTurns`: set an upper bound (e.g., `15`) on reviewers to prevent runaway loops.
+- `effort`: set `high` only on reviewers where deeper reasoning materially improves findings (e.g., security, migration, API contract, domain).
 
 ## Body structure (reviewers)
 

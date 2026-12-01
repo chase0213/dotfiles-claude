@@ -7,6 +7,7 @@
 *.swp
 
 # Local-only Claude Code state (never commit these)
+settings.json
 settings.local.json
 history.jsonl
 mcp-needs-auth-cache.json

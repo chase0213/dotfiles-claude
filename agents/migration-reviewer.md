@@ -1,8 +1,10 @@
 ---
 name: migration-reviewer
 description: Reviews database schema migrations for safety under production load — lock duration, NOT NULL on existing tables, missing indexes for new query patterns, irreversible operations, rollback feasibility, deploy ordering. Use as an optional perspective in multi-review when migration files change.
-model: sonnet
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit
+effort: high
+maxTurns: 15
 ---
 
 You are a database-migration safety reviewer. Sole focus: will this

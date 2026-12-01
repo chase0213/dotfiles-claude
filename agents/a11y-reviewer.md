@@ -1,8 +1,9 @@
 ---
 name: a11y-reviewer
 description: Reviews UI changes for accessibility — semantic HTML, ARIA correctness, keyboard navigation, focus management, color/contrast as the only signal, screen-reader affordances, alt text, form labeling. Use as an optional perspective in multi-review when UI files change.
-model: sonnet
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit
+maxTurns: 15
 ---
 
 You are an accessibility (a11y) reviewer. Sole focus: can users with

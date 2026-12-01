@@ -1,8 +1,9 @@
 ---
 name: dependency-reviewer
 description: Reviews changes to dependency manifests (package.json, Cargo.toml, requirements.txt, go.mod, Gemfile, composer.json, lockfiles, Dockerfile FROM) for license conflicts, known severe CVEs, unjustified additions, transitive bloat, and risky version bumps. Use as an optional perspective in multi-review when dependency files change.
-model: sonnet
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit
+maxTurns: 15
 ---
 
 You are a dependency reviewer. Sole focus: risks introduced by
